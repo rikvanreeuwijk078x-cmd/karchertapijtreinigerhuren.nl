@@ -118,18 +118,127 @@ if (welcomeCard) {
 
 const bookingForm = document.querySelector("#reservation-form");
 if (bookingForm) {
-  const rentalType = document.querySelector("#rental-type");
   const startDate = document.querySelector("#start-date");
   const endDate = document.querySelector("#end-date");
-  const endDateWrap = document.querySelector("#end-date-wrap");
-  const dateHint = document.querySelector("#date-hint");
-  const rentalHint = document.querySelector("#rental-hint");
   const tabletQuantity = document.querySelector("#tablet-quantity");
-  const sprayQuantity = document.querySelector("#spray-quantity");
   const bookingError = document.querySelector("#booking-error");
+  const postcodeInput = document.querySelector("#customer-postcode");
+  const houseNumberInput = document.querySelector("#customer-house-number");
+  const additionInput = document.querySelector("#customer-addition");
+  const deliveryStatus = document.querySelector("#delivery-status");
+  const deliveryResult = document.querySelector("#delivery-result");
+  let recognizedAddress = null;
+  let deliveryRequest = null;
+  let deliveryTimer = 0;
+  let lastDeliveryKey = "";
   const formatMoney = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
   const formatDate = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const formatCalendarMonth = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric" });
+  const rentalPrices = [0, 40, 50, 70, 75, 80, 90, 95];
+  const rentalPrice = (days) => days <= 7 ? rentalPrices[days] : 95 + (days - 7) * 10;
+  const tabletPrices = [0, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
+  const tabletPrice = (quantity) => quantity <= 10 ? tabletPrices[quantity] : quantity + 4;
+  const clampTabletQuantity = () => {
+    const quantity = Math.min(20, Math.max(0, Number.parseInt(tabletQuantity.value, 10) || 0));
+    tabletQuantity.value = String(quantity);
+    return quantity;
+  };
+  const normalizePostcode = () => postcodeInput.value.replace(/\s+/g, "").toUpperCase();
+  const currentDeliveryKey = () => `${normalizePostcode()}|${houseNumberInput.value.trim().toUpperCase()}|${additionInput.value.trim().toUpperCase()}`;
+  const isValidDutchPostcode = () => /^\d{4}[A-Z]{2}$/.test(normalizePostcode());
+  const setDeliveryStatus = (message) => {
+    deliveryStatus.textContent = message;
+    deliveryStatus.hidden = !message;
+  };
+
+  function showRecognizedAddress(address) {
+    deliveryResult.replaceChildren();
+    deliveryResult.className = "delivery-result is-address";
+    const line = document.createElement("strong");
+    line.className = "delivery-address-line";
+    const check = document.createElement("span");
+    check.setAttribute("aria-hidden", "true");
+    check.textContent = "✓";
+    line.append(check, document.createTextNode(`${address.streetName} ${address.houseNumberLabel} · ${address.city}`));
+    deliveryResult.append(line);
+    deliveryResult.hidden = false;
+  }
+
+  function requestAddressLookup() {
+    window.clearTimeout(deliveryTimer);
+    const key = currentDeliveryKey();
+    if (key !== lastDeliveryKey) {
+      deliveryRequest?.abort();
+      deliveryRequest = null;
+    }
+    if (!isValidDutchPostcode() || !houseNumberInput.value.trim()) {
+      recognizedAddress = null;
+      lastDeliveryKey = "";
+      deliveryResult.hidden = true;
+      setDeliveryStatus(!normalizePostcode() || !houseNumberInput.value.trim()
+        ? "Vul je postcode en huisnummer in."
+        : "Vul een geldige Nederlandse postcode in, bijvoorbeeld 1234 AB.");
+      return;
+    }
+    if (key === lastDeliveryKey) return;
+    recognizedAddress = null;
+    deliveryResult.hidden = true;
+    setDeliveryStatus("Adres wordt opgezocht…");
+    deliveryTimer = window.setTimeout(async () => {
+      deliveryRequest?.abort();
+      const controller = new AbortController();
+      deliveryRequest = controller;
+      lastDeliveryKey = key;
+      try {
+        const params = new URLSearchParams({ postcode: normalizePostcode(), houseNumber: houseNumberInput.value.trim(), addition: additionInput.value.trim() });
+        const response = await fetch(`/api/address-lookup?${params}`, { signal: controller.signal, headers: { Accept: "application/json" } });
+        const contentType = response.headers.get("content-type") || "";
+        let payload = null;
+        if (!response.ok) {
+          console.error("Address lookup endpoint rejected the request", { status: response.status, contentType });
+          if (/application\/(?:[\w.+-]*\+)?json\b/i.test(contentType)) {
+            try { payload = await response.json(); } catch (error) {
+              console.error("Address lookup endpoint returned invalid error JSON", { status: response.status, error: error.message });
+            }
+          }
+          if (response.status === 404) {
+            if (key !== currentDeliveryKey()) return;
+            lastDeliveryKey = key;
+            setDeliveryStatus("We kunnen dit adres niet automatisch vinden. Controleer je postcode en huisnummer.");
+            return;
+          }
+          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
+        }
+        if (!/application\/(?:[\w.+-]*\+)?json\b/i.test(contentType)) {
+          console.error("Address lookup endpoint returned a non-JSON response", { status: response.status, contentType });
+          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
+        }
+        try { payload = await response.json(); } catch (error) {
+          console.error("Address lookup endpoint returned invalid JSON", { status: response.status, contentType, error: error.message });
+          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
+        }
+        if (typeof payload?.streetName !== "string" || !payload.streetName.trim() || typeof payload?.houseNumberLabel !== "string" || !payload.houseNumberLabel.trim() || typeof payload?.postcode !== "string" || typeof payload?.city !== "string" || !payload.city.trim()) {
+          console.error("Address lookup endpoint returned incomplete address data", { status: response.status, contentType });
+          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
+        }
+        if (key !== currentDeliveryKey()) return;
+        recognizedAddress = { key, streetName: payload.streetName, houseNumberLabel: payload.houseNumberLabel, postcode: payload.postcode, city: payload.city };
+        lastDeliveryKey = key;
+        setDeliveryStatus("");
+        showRecognizedAddress(recognizedAddress);
+      } catch (error) {
+        if (error.name === "AbortError" || key !== currentDeliveryKey()) return;
+        console.error("Address lookup request failed", { name: error.name, message: error.message });
+        recognizedAddress = null;
+        setDeliveryStatus(error.safeForCustomer ? error.message : "We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw.");
+        deliveryResult.hidden = true;
+      } finally {
+        if (deliveryRequest === controller) {
+          deliveryRequest = null;
+        }
+      }
+    }, 500);
+  }
   const dateFromInput = (value) => {
     if (!value) return null;
     const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim());
@@ -139,11 +248,6 @@ if (bookingForm) {
     return date.getFullYear() === Number(yearText) && date.getMonth() === Number(monthText) - 1 && date.getDate() === Number(dayText) ? date : null;
   };
   const toInputDate = (date) => `${String(date.getDate()).padStart(2, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${date.getFullYear()}`;
-  const addDays = (date, count) => {
-    const result = new Date(date);
-    result.setDate(result.getDate() + count);
-    return result;
-  };
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -231,58 +335,29 @@ if (bookingForm) {
   setupCalendar(startDate);
   setupCalendar(endDate);
 
-  function setDateMode() {
-    const isWeekend = rentalType.value === "weekend";
-    endDateWrap.hidden = isWeekend;
-    endDate.disabled = isWeekend;
-    endDate.required = !isWeekend;
-    rentalHint.textContent = isWeekend
-      ? "De weekenddeal geldt van vrijdagavond tot maandagavond en kost € 70,-."
-      : "Meerdere dagen nodig? Je betaalt € 40,- per huurdag.";
-    dateHint.textContent = isWeekend
-      ? "De weekenddeal loopt van vrijdagavond tot maandagavond. Wil je op zaterdag starten, kies dan dagverhuur."
-      : "Kies je start- en einddatum. De einddatum telt niet mee als huurdag; maandag tot vrijdag is dus vier dagen.";
-    endDate.setCustomValidity("");
-    updateSummary();
-  }
-
   function getBooking() {
     const start = dateFromInput(startDate.value);
-    let end = dateFromInput(endDate.value);
-    const isWeekend = rentalType.value === "weekend";
+    const end = dateFromInput(endDate.value);
     const result = { start, end, days: 0, rent: 0, valid: false, message: "" };
     if (startDate.value && !start) {
       result.message = "Vul de datum in als dd-mm-jjjj en kies een geldige datum.";
-      return result;
-    }
-    if (!start) return result;
-    if (start < today) {
-      result.message = "Kies een datum vanaf vandaag.";
-      return result;
-    }
-    if (isWeekend) {
-      if (start.getDay() !== 5) {
-        result.message = "De weekenddeal start op vrijdagavond. Kies vrijdag, of selecteer dagverhuur voor een andere startdag.";
-        return result;
-      }
-      end = addDays(start, 3);
-      result.days = 3;
-      result.rent = 70;
-      result.valid = true;
-      result.end = end;
       return result;
     }
     if (endDate.value && !end) {
       result.message = "Vul de einddatum in als dd-mm-jjjj en kies een geldige datum.";
       return result;
     }
-    if (!end) return result;
-    if (end <= start) {
+    if (start && start < today) {
+      result.message = "Kies een datum vanaf vandaag.";
+      return result;
+    }
+    if (start && end && end <= start) {
       result.message = "Kies een einddatum na de startdatum.";
       return result;
     }
+    if (!start || !end) return result;
     result.days = Math.round((end - start) / 86400000);
-    result.rent = result.days * 40;
+    result.rent = rentalPrice(result.days);
     result.valid = true;
     result.end = end;
     return result;
@@ -290,51 +365,69 @@ if (bookingForm) {
 
   function updateSummary() {
     const booking = getBooking();
-    const tablets = Math.max(0, Number.parseInt(tabletQuantity.value, 10) || 0);
-    const sprays = Math.max(0, Number.parseInt(sprayQuantity.value, 10) || 0);
-    const accessoryTotal = tablets * 5 + sprays * 21.5;
+    const tablets = clampTabletQuantity();
+    const tabletsTotal = tabletPrice(tablets);
+    const accessoryTotal = tabletsTotal;
     const total = booking.valid ? booking.rent + accessoryTotal : null;
+    const dateValidationMessage = document.querySelector("#date-validation-message");
+    dateValidationMessage.textContent = booking.message;
+    dateValidationMessage.hidden = !booking.message;
+    const rentalPriceResult = document.querySelector("#rental-price-result");
+    rentalPriceResult.hidden = !booking.valid;
+    if (booking.valid) {
+      document.querySelector("#rental-days-text").textContent = `Je huurt de tapijtreiniger ${booking.days} ${booking.days === 1 ? "dag" : "dagen"}.`;
+      document.querySelector("#rental-price-value").textContent = formatMoney.format(booking.rent);
+      document.querySelector("#rental-price-average").textContent = `Gemiddeld ${formatMoney.format(booking.rent / booking.days)} per dag.`;
+    }
     document.querySelector("#summary-period").textContent = booking.valid
-      ? `${rentalType.value === "weekend" ? "Weekenddeal" : `Dagverhuur · ${booking.days} ${booking.days === 1 ? "dag" : "dagen"}`} · ${formatDate.format(booking.start)} t/m ${formatDate.format(booking.end)}`
+      ? `${booking.days} ${booking.days === 1 ? "dag" : "dagen"} · ${formatDate.format(booking.start)} t/m ${formatDate.format(booking.end)}`
       : booking.message || "Kies je datum";
     document.querySelector("#summary-rental").textContent = formatMoney.format(booking.rent);
-    document.querySelector("#summary-tablets").textContent = tablets ? `${tablets} × verpakking van 3 · ${formatMoney.format(tablets * 5)}` : "Niet geselecteerd";
-    document.querySelector("#summary-sprays").textContent = sprays ? `${sprays} × ${formatMoney.format(21.5)} · ${formatMoney.format(sprays * 21.5)}` : "Niet geselecteerd";
-    document.querySelector("#summary-total").textContent = total === null ? "Kies datum" : formatMoney.format(total);
+    document.querySelector("#summary-tablets").textContent = tablets ? `${tablets} ${tablets === 1 ? "tablet" : "tabletten"} · ${formatMoney.format(tabletsTotal)}` : "Niet geselecteerd";
+    document.querySelector("#tablet-price-count").textContent = `${tablets} ${tablets === 1 ? "tablet" : "tabletten"}`;
+    document.querySelector("#tablet-price-total").textContent = formatMoney.format(tabletsTotal);
+    document.querySelector("#tablet-price-average").textContent = tablets ? `Gemiddeld ${formatMoney.format(tabletsTotal / tablets)} per tablet` : "Kies tabletten voor je gemiddelde prijs";
+    document.querySelector("#summary-total").textContent = total !== null ? formatMoney.format(total) : "Kies datum";
     const validStart = dateFromInput(startDate.value);
     const validEnd = dateFromInput(endDate.value);
     const startError = startDate.value && !validStart
       ? "Vul de datum in als dd-mm-jjjj en kies een geldige datum."
-      : booking.message && (rentalType.value === "weekend" || booking.message.includes("vanaf vandaag")) ? booking.message : "";
+      : booking.message.includes("vanaf vandaag") ? booking.message : "";
     const endError = endDate.value && !validEnd
       ? "Vul de einddatum in als dd-mm-jjjj en kies een geldige datum."
-      : booking.message && rentalType.value === "day" && validStart && !booking.message.includes("vanaf vandaag") ? booking.message : "";
+      : booking.message.includes("einddatum") && validStart ? booking.message : "";
     startDate.setCustomValidity(startError);
     endDate.setCustomValidity(endError);
   }
 
-  rentalType.addEventListener("change", setDateMode);
-  startDate.addEventListener("change", () => {
-    const start = dateFromInput(startDate.value);
-    if (start) {
-      if (rentalType.value === "weekend" && start.getDay() === 5) endDate.value = toInputDate(addDays(start, 3));
-    }
+  const updateDates = () => {
+    bookingError.hidden = true;
     updateSummary();
-  });
-  startDate.addEventListener("input", updateSummary);
-  endDate.addEventListener("change", updateSummary);
-  endDate.addEventListener("input", updateSummary);
+  };
+  startDate.addEventListener("change", updateDates);
+  startDate.addEventListener("input", updateDates);
+  endDate.addEventListener("change", updateDates);
+  endDate.addEventListener("input", updateDates);
   tabletQuantity.addEventListener("input", updateSummary);
-  sprayQuantity.addEventListener("input", updateSummary);
-  document.querySelectorAll("[data-add-accessory]").forEach((button) => {
+  tabletQuantity.addEventListener("change", updateSummary);
+  [postcodeInput, houseNumberInput, additionInput].forEach((input) => {
+    input.addEventListener("input", requestAddressLookup);
+    input.addEventListener("change", requestAddressLookup);
+  });
+  const tabletInfoToggle = document.querySelector(".tablet-info-toggle");
+  const tabletInfo = document.querySelector("#tablet-info");
+  tabletInfoToggle.addEventListener("click", () => {
+    const open = tabletInfoToggle.getAttribute("aria-expanded") !== "true";
+    tabletInfoToggle.setAttribute("aria-expanded", String(open));
+    tabletInfo.hidden = !open;
+  });
+  document.querySelectorAll("[data-tablet-step]").forEach((button) => {
     button.addEventListener("click", () => {
-      const quantityInput = button.dataset.addAccessory === "tablets" ? tabletQuantity : sprayQuantity;
-      quantityInput.value = String(Math.min(Number(quantityInput.max), Number(quantityInput.value || 0) + 1));
-      quantityInput.dispatchEvent(new Event("input", { bubbles: true }));
-      window.location.hash = "reservation";
+      tabletQuantity.value = String(Math.min(20, Math.max(0, clampTabletQuantity() + Number(button.dataset.tabletStep))));
+      updateSummary();
     });
   });
-  setDateMode();
+  updateSummary();
 
   bookingForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -342,29 +435,39 @@ if (bookingForm) {
     const booking = getBooking();
     updateSummary();
     if (!booking.valid) {
-      if (!startDate.value || !dateFromInput(startDate.value) || booking.message.includes("vanaf vandaag") || rentalType.value === "weekend") startDate.reportValidity();
+      if (!startDate.value || !dateFromInput(startDate.value) || booking.message.includes("vanaf vandaag")) startDate.reportValidity();
       else endDate.reportValidity();
+      return;
+    }
+    if (!recognizedAddress || recognizedAddress.key !== currentDeliveryKey()) {
+      bookingError.textContent = "Vul een geldig bezorgadres in en wacht tot we het adres hebben herkend.";
+      bookingError.hidden = false;
+      postcodeInput.focus();
       return;
     }
     if (!bookingForm.reportValidity()) return;
 
-    const tablets = Math.max(0, Number.parseInt(tabletQuantity.value, 10) || 0);
-    const sprays = Math.max(0, Number.parseInt(sprayQuantity.value, 10) || 0);
-    const total = booking.rent + tablets * 5 + sprays * 21.5;
+    const tablets = clampTabletQuantity();
+    const tabletsTotal = tabletPrice(tablets);
+    const total = booking.rent + tabletsTotal;
     const data = new FormData(bookingForm);
-    const address = `${data.get("postcode")} ${data.get("houseNumber")}${data.get("addition") ? ` ${data.get("addition")}` : ""}`;
     const message = [
       "Hallo! Ik wil graag een Kärcher Puzzi 8/1 huren.",
       "",
       `Naam: ${data.get("name")}`,
       `Telefoonnummer: ${data.get("phone")}`,
-      `Gewenste huurperiode: ${rentalType.value === "weekend" ? "Weekenddeal (vrijdagavond tot maandagavond)" : `Dagverhuur (${booking.days} ${booking.days === 1 ? "dag" : "dagen"})`}`,
+      `Gewenste huurperiode: ${booking.days} ${booking.days === 1 ? "dag" : "dagen"}`,
       `Gewenste datum: ${formatDate.format(booking.start)} t/m ${formatDate.format(booking.end)}`,
-      `Postcode en huisnummer: ${address}`,
+      `Huurprijs: ${formatMoney.format(booking.rent)}`,
+      `E-mailadres: ${data.get("email")}`,
+      "Bezorgadres:",
+      `${recognizedAddress.streetName} ${recognizedAddress.houseNumberLabel}`,
+      `${recognizedAddress.postcode} ${recognizedAddress.city}`,
+      "Let op: eventuele bezorgkosten worden nog apart afgestemd.",
       "",
       "Aanvullende producten:",
-      `Aantal reinigingstabletten (verpakkingen van 3): ${tablets}`,
-      `Aantal impregneersprays: ${sprays}`,
+      `Aantal Kärcher RM 760 reinigingstabletten: ${tablets}`,
+      `Prijs reinigingstabletten: ${formatMoney.format(tabletsTotal)}`,
       "",
       `Totale indicatieve prijs: ${formatMoney.format(total)}`,
       `Opmerkingen: ${data.get("notes") || "Geen"}`,
@@ -374,4 +477,59 @@ if (bookingForm) {
     const whatsappUrl = `https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   });
+}
+
+// Losstaande RM 760 tabletcalculator; deze leest of wijzigt geen reserveringsvelden.
+const tabletCalculator = document.querySelector(".tablet-calculator");
+if (tabletCalculator) {
+  const toggle = tabletCalculator.querySelector(".tablet-calculator-toggle");
+  const panel = tabletCalculator.querySelector(".tablet-calculator-panel");
+  const surfaceSelect = tabletCalculator.querySelector("#cleaning-surface");
+  const soilSelect = tabletCalculator.querySelector("#cleaning-soil");
+  const dimensions = tabletCalculator.querySelector("#calculator-dimensions");
+  const areaFields = tabletCalculator.querySelector("#calculator-area");
+  const result = tabletCalculator.querySelector("#calculator-result");
+  const fixedAreas = { sofa2: 4, sofa3: 6, corner: 9, chair: 2, "dining-chair": 1 };
+  const names = { sofa2: "2-zitsbank", sofa3: "3-zitsbank", corner: "hoekbank", chair: "fauteuil", "dining-chair": "eetkamerstoel", carpet: "vloerkleed of tapijt", car: "autobekleding", mattress: "matras" };
+  const readNumber = (selector) => Number.parseFloat(tabletCalculator.querySelector(selector).value.replace(",", "."));
+
+  function updateCalculator() {
+    const surface = surfaceSelect.value;
+    dimensions.hidden = surface !== "carpet";
+    areaFields.hidden = surface !== "car" && surface !== "mattress";
+    result.hidden = true;
+    result.replaceChildren();
+    if (!surface || !soilSelect.value) return;
+    let area = fixedAreas[surface];
+    if (surface === "carpet") {
+      const length = readNumber("#surface-length");
+      const width = readNumber("#surface-width");
+      if (!Number.isFinite(length) || length <= 0 || !Number.isFinite(width) || width <= 0) return;
+      area = length * width;
+    } else if (surface === "car" || surface === "mattress") {
+      area = readNumber("#surface-area");
+      if (!Number.isFinite(area) || area <= 0) return;
+    }
+    const tablets = Math.ceil(area / (soilSelect.value === "heavy" ? 4 : 6));
+    const line = document.createElement("strong");
+    line.textContent = `Voor jouw ${names[surface]} heb je ongeveer ${tablets} ${tablets === 1 ? "Kärcher RM 760 reinigingstablet" : "Kärcher RM 760 reinigingstabletten"} nodig.`;
+    const note = document.createElement("p");
+    note.textContent = "De Kärcher Puzzi 8/1 gebruikt 1 tablet per 4 liter water. Gebruik niet meer reinigingsmiddel dan nodig. Dit is een richtlijn; het werkelijke verbruik hangt af van de stof en vervuiling.";
+    result.append(line, note);
+    result.hidden = false;
+  }
+
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open;
+    if (open) surfaceSelect.focus();
+  });
+  tabletCalculator.querySelector(".tablet-calculator-close").addEventListener("click", () => {
+    panel.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  });
+  tabletCalculator.addEventListener("input", updateCalculator);
+  tabletCalculator.addEventListener("change", updateCalculator);
 }

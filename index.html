@@ -47,7 +47,7 @@
               <li><span aria-hidden="true">✓</span> Persoonlijk advies via WhatsApp en aan huis</li>
               <li><span aria-hidden="true">✓</span> Persoonlijk bij je thuis bezorgd</li>
               <li><span aria-hidden="true">✓</span> Geen borg</li>
-              <li><span aria-hidden="true">✓</span> Reiningstabletten en impregneerspray optioneel bij te bestellen</li>
+              <li><span aria-hidden="true">✓</span> Reinigingstabletten optioneel bij te bestellen</li>
             </ul>
             <div class="hero-actions">
               <a class="button hero-reserve" href="#reservation">Reserveer direct <span aria-hidden="true">→</span></a>
@@ -62,50 +62,70 @@
 
       <section class="reservation section" id="reservation" data-view="home" aria-labelledby="reservation-title">
         <div class="container">
-          <div class="section-heading reservation-heading"><p class="eyebrow">Aanvraag in een paar stappen</p><h2 id="reservation-title">Reserveer jouw Puzzi 8/1.</h2><p>Kies je periode, datum en eventuele extra producten. Ik controleer de beschikbaarheid en bevestig je aanvraag persoonlijk via WhatsApp.</p></div>
+          <div class="section-heading reservation-heading"><p class="eyebrow">Aanvraag in een paar stappen</p><h2 id="reservation-title">Reserveer jouw Puzzi 8/1.</h2><p>Kies je huurdatums en eventuele extra producten. Ik controleer de beschikbaarheid en bevestig je aanvraag persoonlijk via WhatsApp.</p></div>
           <form class="reservation-form" id="reservation-form">
             <div class="reservation-fields">
               <fieldset class="booking-step">
                 <legend><span class="booking-step-number">1</span>Kies je huurperiode</legend>
-                <label for="rental-type">Huurperiode</label>
-                <select id="rental-type" name="rentalType" required><option value="day">Dagverhuur — € 40,- per dag</option><option value="weekend">Weekenddeal — € 70,-</option></select>
-                <p class="field-hint" id="rental-hint">Meerdere dagen nodig? Je betaalt € 40,- per huurdag.</p>
-              </fieldset>
-
-              <fieldset class="booking-step">
-                <legend><span class="booking-step-number">2</span>Kies de gewenste datum</legend>
                 <div class="date-fields">
                   <div><label for="start-date">Gewenste startdatum</label><div class="date-input-wrap"><input id="start-date" name="startDate" type="text" inputmode="numeric" placeholder="dd-mm-jjjj" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" autocomplete="off" aria-haspopup="dialog" aria-expanded="false" aria-controls="start-calendar" required><button class="date-picker-toggle" type="button" aria-label="Open kalender voor startdatum" data-calendar-toggle="start-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg></button><div class="date-picker" id="start-calendar" role="dialog" aria-label="Kies gewenste startdatum" hidden><div class="calendar-heading"><button type="button" data-calendar-prev aria-label="Vorige maand">‹</button><strong></strong><button type="button" data-calendar-next aria-label="Volgende maand">›</button></div><div class="calendar-weekdays" aria-hidden="true"><span>ma</span><span>di</span><span>wo</span><span>do</span><span>vr</span><span>za</span><span>zo</span></div><div class="calendar-days"></div></div></div></div>
                   <div id="end-date-wrap"><label for="end-date">Einddatum</label><div class="date-input-wrap"><input id="end-date" name="endDate" type="text" inputmode="numeric" placeholder="dd-mm-jjjj" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" autocomplete="off" aria-haspopup="dialog" aria-expanded="false" aria-controls="end-calendar" required><button class="date-picker-toggle" type="button" aria-label="Open kalender voor einddatum" data-calendar-toggle="end-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg></button><div class="date-picker" id="end-calendar" role="dialog" aria-label="Kies gewenste einddatum" hidden><div class="calendar-heading"><button type="button" data-calendar-prev aria-label="Vorige maand">‹</button><strong></strong><button type="button" data-calendar-next aria-label="Volgende maand">›</button></div><div class="calendar-weekdays" aria-hidden="true"><span>ma</span><span>di</span><span>wo</span><span>do</span><span>vr</span><span>za</span><span>zo</span></div><div class="calendar-days"></div></div></div></div>
                 </div>
-                <p class="field-hint" id="date-hint">Kies je start- en einddatum. De einddatum telt niet mee als huurdag; maandag tot vrijdag is dus vier dagen.</p>
+                <p class="date-validation-message" id="date-validation-message" role="alert" hidden></p>
+                <p class="field-hint rental-date-hint">De startdatum is de eerste huurdag. De einddatum is het einde van de huurperiode en telt niet mee als extra huurdag.</p>
+                <div class="rental-price-result" id="rental-price-result" aria-live="polite" hidden><p id="rental-days-text"></p><strong>Totale huurprijs: <span id="rental-price-value"></span></strong><small id="rental-price-average"></small></div>
               </fieldset>
 
               <fieldset class="booking-step">
-                <legend><span class="booking-step-number">3</span>Kies aanvullende producten</legend>
+                <legend><span class="booking-step-number">2</span>Kies aanvullende producten</legend>
                 <div class="accessory-options">
-                  <label class="accessory-option" for="tablet-quantity"><span class="accessory-art" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="34" rx="4"></rect><path d="M16 17h16M16 23h16M16 29h10"></path><circle cx="31" cy="34" r="3"></circle></svg></span><span class="accessory-copy"><strong>Kärcher reinigingstabletten</strong><small>Verpakking van 3 · € 5,-</small></span><span class="quantity-control"><span class="sr-only">Aantal verpakkingen</span><input id="tablet-quantity" name="tablets" type="number" min="0" max="20" value="0" inputmode="numeric"></span></label>
-                  <label class="accessory-option" for="spray-quantity"><span class="accessory-art accessory-art-spray" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M20 10h10v6H20zM23 6h8v4h-8zM30 12h7v4h-7M21 16h12l3 6v19H16V22z"></path><path d="M22 27h9M22 32h9"></path></svg></span><span class="accessory-copy"><strong>Impregneerspray voor meubels</strong><small>Voor nazorg · € 21,50 per stuk</small></span><span class="quantity-control"><span class="sr-only">Aantal sprays</span><input id="spray-quantity" name="sprays" type="number" min="0" max="20" value="0" inputmode="numeric"></span></label>
+                  <div class="accessory-option tablet-option">
+                    <div class="accessory-copy"><div class="tablet-name-row"><strong>Kärcher reinigingstabletten</strong><button class="tablet-info-toggle" type="button" aria-label="Informatie over Kärcher reinigingstabletten" aria-expanded="false" aria-controls="tablet-info">i</button></div><small>Originele Kärcher RM 760 · per stuk</small></div>
+                    <div class="tablet-quantity-control"><button type="button" data-tablet-step="-1" aria-label="Minder tabletten">−</button><input id="tablet-quantity" name="tablets" type="number" min="0" max="20" value="0" inputmode="numeric" aria-label="Aantal reinigingstabletten"><button type="button" data-tablet-step="1" aria-label="Meer tabletten">+</button></div>
+                    <div class="tablet-price" aria-live="polite"><strong id="tablet-price-count">0 tabletten</strong><span>Totaalprijs: <b id="tablet-price-total">€ 0,00</b></span><span id="tablet-price-average">Kies tabletten voor je gemiddelde prijs</span><small>Hoe meer tabletten je bestelt, hoe voordeliger</small></div>
+                    <div class="tablet-info" id="tablet-info" hidden><strong>Waarom deze reinigingstabletten?</strong><p>Wij gebruiken de originele Kärcher RM 760 reinigingstabletten. Deze zijn speciaal ontwikkeld voor sproei-extractiereiniging van tapijt en meubelstoffen en is de beste keuze voor de Kärcher Puzzi 8/1.</p><p>Voordelen:</p><ul><li>Helpen bij het verwijderen van vuil, vet en hardnekkige vervuiling.</li><li>Dankzij de iCapsol-technologie is naspoelen niet nodig.</li><li>Geschikt voor verschillende natuurlijke en synthetische textielvezels.</li><li>De wateroplosbare tabletfolie maakt doseren eenvoudig.</li></ul></div>
+                  </div>
+                </div>
+                <div class="tablet-calculator">
+                  <button class="tablet-calculator-toggle" type="button" aria-expanded="false" aria-controls="tablet-calculator-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16l3-8h6l3 8M9 12h6M12 5v3"></path><circle cx="12" cy="4" r="1"></circle></svg><span>Klik hier om te kijken hoeveel reinigingstabletten je nodig hebt</span><span class="calculator-chevron" aria-hidden="true">⌄</span></button>
+                  <div class="tablet-calculator-panel" id="tablet-calculator-panel" hidden>
+                    <h3>Hoeveel reinigingstabletten heb ik nodig?</h3>
+                    <div class="calculator-fields">
+                      <label for="cleaning-surface">Wat wil je reinigen?</label>
+                      <select id="cleaning-surface"><option value="">Kies een oppervlak</option><option value="sofa2">2-zitsbank</option><option value="sofa3">3-zitsbank</option><option value="corner">Hoekbank</option><option value="chair">Fauteuil</option><option value="dining-chair">Eetkamerstoel</option><option value="carpet">Vloerkleed of tapijt</option><option value="car">Autobekleding</option><option value="mattress">Matras</option></select>
+                      <div class="calculator-dimensions" id="calculator-dimensions" hidden><label for="surface-length">Lengte (m)</label><input id="surface-length" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="bijv. 2,5"><label for="surface-width">Breedte (m)</label><input id="surface-width" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="bijv. 1,8"></div>
+                      <div class="calculator-area" id="calculator-area" hidden><label for="surface-area">Oppervlak (m²)</label><input id="surface-area" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="bijv. 4"></div>
+                      <label for="cleaning-soil">Hoe vuil is het oppervlak?</label>
+                      <select id="cleaning-soil"><option value="">Kies de mate van vervuiling</option><option value="normal">Normaal vervuild</option><option value="heavy">Zwaar vervuild</option></select>
+                    </div>
+                    <div class="calculator-result" id="calculator-result" aria-live="polite" hidden></div>
+                    <button class="button button-small tablet-calculator-close" type="button">Sluiten</button>
+                  </div>
                 </div>
               </fieldset>
 
               <fieldset class="booking-step">
-                <legend><span class="booking-step-number">4</span>Jouw gegevens</legend>
+                <legend><span class="booking-step-number">3</span>Jouw gegevens</legend>
                 <div class="customer-fields">
-                  <div><label for="customer-name">Naam</label><input id="customer-name" name="name" type="text" autocomplete="name" required></div>
-                  <div><label for="customer-phone">Telefoonnummer</label><input id="customer-phone" name="phone" type="tel" autocomplete="tel" required></div>
-                  <div><label for="customer-postcode">Postcode</label><input id="customer-postcode" name="postcode" type="text" autocomplete="postal-code" required></div>
-                  <div class="house-number-fields"><div><label for="customer-house-number">Huisnummer</label><input id="customer-house-number" name="houseNumber" type="text" autocomplete="address-line2" required></div><div><label for="customer-addition">Toevoeging (optioneel)</label><input id="customer-addition" name="addition" type="text" autocomplete="address-line3"></div></div>
+                  <div class="customer-field customer-field-name"><label for="customer-name">Naam</label><input id="customer-name" name="name" type="text" autocomplete="name" required></div>
+                  <div class="customer-field customer-field-phone"><label for="customer-phone">Telefoonnummer</label><input id="customer-phone" name="phone" type="tel" autocomplete="tel" required></div>
+                  <div class="customer-field customer-field-email"><label for="customer-email">E-mailadres</label><input id="customer-email" name="email" type="email" autocomplete="email" required></div>
+                  <div class="customer-field customer-field-postcode"><label for="customer-postcode">Postcode</label><input id="customer-postcode" name="postcode" type="text" autocomplete="postal-code" autocapitalize="characters" placeholder="1234 AB" pattern="[0-9]{4}\s?[A-Za-z]{2}" required></div>
+                  <div class="customer-field customer-field-house-number"><label for="customer-house-number">Huisnummer</label><input id="customer-house-number" name="houseNumber" type="text" autocomplete="address-line1" inputmode="numeric" placeholder="12" required></div>
+                  <div class="customer-field customer-field-addition"><label for="customer-addition">Toevoeging <span>(optioneel)</span></label><input id="customer-addition" name="addition" type="text" autocomplete="address-line2" placeholder="A"></div>
+                  <p class="delivery-status" id="delivery-status" role="status" aria-live="polite" hidden></p>
+                  <div class="delivery-result" id="delivery-result" aria-live="polite" hidden></div>
                   <div class="customer-notes"><label for="customer-notes">Opmerkingen (optioneel)</label><textarea id="customer-notes" name="notes" rows="3"></textarea></div>
                 </div>
               </fieldset>
             </div>
             <aside class="booking-summary" aria-live="polite" aria-labelledby="summary-title">
-              <h3 id="summary-title"><span class="booking-step-number">5</span>Jouw prijsindicatie</h3>
-              <dl><div><dt>Huurperiode</dt><dd id="summary-period">Nog niet gekozen</dd></div><div><dt>Huurprijs</dt><dd id="summary-rental">€ 0,00</dd></div><div><dt>Reinigingstabletten</dt><dd id="summary-tablets">Niet geselecteerd</dd></div><div><dt>Impregneerspray</dt><dd id="summary-sprays">Niet geselecteerd</dd></div></dl>
+              <h3 id="summary-title"><span class="booking-step-number">4</span>Jouw prijsindicatie</h3>
+              <dl><div><dt>Huurperiode</dt><dd id="summary-period">Nog niet gekozen</dd></div><div><dt>Huurprijs</dt><dd id="summary-rental">€ 0,00</dd></div><div><dt>Reinigingstabletten</dt><dd id="summary-tablets">Niet geselecteerd</dd></div></dl>
               <p class="summary-total"><span>Totaal indicatief</span><strong id="summary-total">€ 0,00</strong></p>
               <p class="summary-note">Geen borg. Accessoires zijn optioneel; geselecteerde producten zijn inbegrepen in deze indicatie. Je aanvraag is nog geen definitieve reservering. Ik bevestig beschikbaarheid en afspraken persoonlijk.</p>
-              <p class="booking-last-step"><span class="booking-step-number">6</span>Verstuur je aanvraag</p>
+              <p class="booking-last-step"><span class="booking-step-number">5</span>Verstuur je aanvraag</p>
+              <p class="delivery-cost-note">Let op: er kunnen nog bezorgkosten bijkomen. De eventuele bezorgkosten worden na je reserveringsaanvraag met je afgestemd.</p>
               <button class="button booking-submit" type="submit">Verstuur reservering via WhatsApp <span aria-hidden="true">→</span></button>
               <p class="booking-error" id="booking-error" role="alert" hidden></p>
               <div class="booking-timeline" aria-labelledby="booking-timeline-title">
@@ -133,7 +153,7 @@
             <article class="benefit-card"><span class="card-icon card-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a8.2 8.2 0 0 1-12.1 7.2L4 20l1.3-3.7A8.2 8.2 0 1 1 20 11.5Z"></path><path d="M9 9c1 3 2.5 4.5 5.5 5.5"></path></svg></span><h3>Persoonlijk advies</h3><p>Heb je vragen? Je kunt eenvoudig advies krijgen via WhatsApp of persoonlijk tijdens de bezorging. Ik help je graag op weg.</p></article>
             <article class="benefit-card"><span class="card-icon card-icon-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-6h6v6"></path></svg></span><h3>Persoonlijk bezorgd</h3><p>Ik bezorg de Kärcher Puzzi 8/1 zelf bij je thuis en geef hem persoonlijk aan je over.</p></article>
             <article class="benefit-card"><span class="card-icon card-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z"></path><path d="m8.5 12 2.2 2.2 4.8-4.8"></path></svg></span><h3>Geen borg</h3><p>Je betaalt geen borg bij het huren van de tapijtreiniger. Zo weet je vooraf waar je aan toe bent.</p></article>
-            <article class="benefit-card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16M9 12v2h6v-2"></path></svg></span><h3>Maak je huur compleet</h3><p>Maak je huur compleet met de juiste reinigingstabletten en impregneerspray voor goede nazorg van je meubels. Beide zijn optioneel bij te bestellen.</p></article>
+            <article class="benefit-card"><span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16M9 12v2h6v-2"></path></svg></span><h3>Maak je huur compleet</h3><p>Voeg originele Kärcher reinigingstabletten toe voor het reinigen van meubels en textiel.</p></article>
           </div>
         </div>
       </section>
@@ -144,7 +164,7 @@
             <article class="price-card"><p class="price-eyebrow">Voor een gerichte klus</p><h3>Dagverhuur</h3><p class="price"><span>€ 40</span>,-</p><p class="price-description">Perfect voor een gerichte schoonmaakklus. Huur de Kärcher reiniger voor een dag en geef jouw meubels, tapijt of bekleding een grondige reinigingsbeurt.</p><a class="button button-outline" href="#reservation">Reserveer dagverhuur <span aria-hidden="true">→</span></a></article>
             <article class="price-card price-card-featured"><span class="price-badge">Voordelig weekend</span><p class="price-eyebrow">Meer tijd, voordelig geregeld</p><h3>Weekenddeal</h3><p class="price"><span>€ 70</span>,-</p><p class="rental-period">Van vrijdagavond tot maandagavond</p><p class="price-description">Neem lekker de tijd voor je schoonmaakklus. Met de weekenddeal heb je de hele zaterdag en zondag de beschikking over de reiniger, zonder dat je je hoeft te haasten.</p><a class="button" href="#reservation">Reserveer weekenddeal <span aria-hidden="true">→</span></a></article>
           </div>
-          <p class="price-note">De genoemde huurprijzen zijn exclusief eventuele reinigingstabletten en impregneerspray. Deze producten zijn optioneel bij te bestellen.</p>
+          <p class="price-note">De genoemde huurprijzen zijn exclusief eventuele reinigingstabletten. Deze zijn optioneel bij te bestellen.</p>
         </div>
       </section>
 
@@ -176,7 +196,7 @@
           <div class="puzzi-benefits" aria-label="Voordelen van de Kärcher Puzzi 8/1"><article><span aria-hidden="true">✦</span><h3>Grondige extractie</h3><p>Reinigingsoplossing wordt ingebracht en samen met losgekomen vuil opgezogen.</p></article><article><span aria-hidden="true">⌂</span><h3>Voor veel textiel</h3><p>Geschikt voor meubels, matrassen, tapijt, vloerkleden en autobekleding.</p></article><article><span aria-hidden="true">◷</span><h3>Snel weer droog</h3><p>De krachtige zuigwerking helpt de droogtijd na het reinigen te beperken.</p></article></div>
         </div>
       </section>
-      <section class="faq section" id="vragen" data-view="home"><div class="container faq-grid"><div class="section-heading"><p class="eyebrow">Goed om te weten</p><h2>Veelgestelde vragen.</h2><p>Staat jouw vraag er niet bij? Stuur mij gerust een bericht.</p></div><div class="faq-list"><details><summary>Wat kost het huren?</summary><p>Dagverhuur kost € 40,- per dag. De weekenddeal kost € 70,- van vrijdagavond tot maandagavond. In de reserveringsmodule zie je direct de indicatieve prijs voor je datums en eventuele accessoires.</p></details><details><summary>Zijn reinigingstabletten inbegrepen?</summary><p>Reinigingstabletten zijn optioneel bij te bestellen: € 5,- per verpakking van 3 stuks. Impregneerspray voor meubels kost € 21,50 per stuk.</p></details><details><summary>Kan de reiniger ’s avonds worden bezorgd?</summary><p>Ja, we spreken samen een bezorgmoment af. De weekenddeal loopt van vrijdagavond tot maandagavond.</p></details><details><summary>Wat kan ik reinigen?</summary><p>Je kunt onder andere banken, fauteuils, eetkamerstoelen, vloerkleden, tapijt, matrassen en autobekleding reinigen. Controleer het onderhoudslabel en test eerst op een onopvallende plek.</p></details><details><summary>Hoe reserveer ik?</summary><p>Vul de reserveringsmodule in en verstuur je aanvraag via WhatsApp. Je aanvraag is nog geen definitieve reservering; ik bevestig zelf de beschikbaarheid en afspraken.</p></details><details><summary>Moet ik borg betalen?</summary><p>Nee, je betaalt geen borg.</p></details><details><summary>Hoe werkt de bezorging en het ophalen?</summary><p>Ik bezorg de Puzzi persoonlijk bij je thuis, geef uitleg en haal de machine na afloop van de afgesproken periode weer op.</p></details></div></div></section>
+      <section class="faq section" id="vragen" data-view="home"><div class="container faq-grid"><div class="section-heading"><p class="eyebrow">Goed om te weten</p><h2>Veelgestelde vragen.</h2><p>Staat jouw vraag er niet bij? Stuur mij gerust een bericht.</p></div><div class="faq-list"><details><summary>Wat kost het huren?</summary><p>Dagverhuur kost € 40,- per dag. De weekenddeal kost € 70,- van vrijdagavond tot maandagavond. In de reserveringsmodule zie je direct de indicatieve prijs voor je datums en eventuele accessoires.</p></details><details><summary>Zijn reinigingstabletten inbegrepen?</summary><p>Reinigingstabletten zijn optioneel bij te bestellen. De actuele staffelprijs zie je direct in de reserveringsmodule.</p></details><details><summary>Kan de reiniger ’s avonds worden bezorgd?</summary><p>Ja, we spreken samen een bezorgmoment af. De weekenddeal loopt van vrijdagavond tot maandagavond.</p></details><details><summary>Wat kan ik reinigen?</summary><p>Je kunt onder andere banken, fauteuils, eetkamerstoelen, vloerkleden, tapijt, matrassen en autobekleding reinigen. Controleer het onderhoudslabel en test eerst op een onopvallende plek.</p></details><details><summary>Hoe reserveer ik?</summary><p>Vul de reserveringsmodule in en verstuur je aanvraag via WhatsApp. Je aanvraag is nog geen definitieve reservering; ik bevestig zelf de beschikbaarheid en afspraken.</p></details><details><summary>Moet ik borg betalen?</summary><p>Nee, je betaalt geen borg.</p></details><details><summary>Hoe werkt de bezorging en het ophalen?</summary><p>Ik bezorg de Puzzi persoonlijk bij je thuis, geef uitleg en haal de machine na afloop van de afgesproken periode weer op.</p></details></div></div></section>
 
       <section class="contact-section" id="contact" data-view="home"><div class="container contact-inner"><div><p class="eyebrow eyebrow-light">Klaar om te beginnen?</p><h2>Reserveer jouw reiniger.</h2><p>Vragen over huren of het juiste reinigingsmiddel? Stuur mij gerust een WhatsApp.</p><a class="button button-light" href="#reservation">Reserveer nu <span aria-hidden="true">→</span></a></div><div class="contact-note"><span class="contact-icon" aria-hidden="true">↗</span><p><strong>Persoonlijk contact, snel geregeld.</strong><br>Ik bevestig je aanvraag en beschikbaarheid persoonlijk via WhatsApp.</p></div></div></section>
     </main>
