@@ -118,8 +118,50 @@ if (welcomeCard) {
 
 const bookingForm = document.querySelector("#reservation-form");
 if (bookingForm) {
+  const termsConsent = document.querySelector("#terms-consent");
+  const termsLink = document.querySelector("#terms-link");
+  const termsDialog = document.querySelector("#terms-dialog");
+  const termsContent = document.querySelector("#terms-dialog-content");
+  let termsLoaded = false;
+  const updateTermsConsent = () => {
+    bookingForm.querySelector(".booking-submit").classList.toggle("is-disabled", !termsConsent.checked);
+    bookingForm.querySelector(".booking-submit").setAttribute("aria-disabled", String(!termsConsent.checked));
+  };
+  termsConsent.addEventListener("change", () => {
+    updateTermsConsent();
+    document.querySelector("#booking-error").hidden = true;
+  });
+  updateTermsConsent();
+  termsLink.addEventListener("click", async (event) => {
+    event.preventDefault();
+    if (!termsLoaded) {
+      try {
+        const response = await fetch("public/algemene-voorwaarden.txt");
+        if (!response.ok) throw new Error("De voorwaarden konden niet worden geladen.");
+        const text = await response.text();
+        termsContent.replaceChildren(...text.split(/\r?\n\s*\r?\n/).filter(Boolean).map((paragraph) => {
+          const element = document.createElement("p");
+          element.textContent = paragraph.trim();
+          return element;
+        }));
+        termsLoaded = true;
+      } catch {
+        termsContent.textContent = "De algemene voorwaarden konden niet worden geladen. Probeer het later opnieuw.";
+      }
+    }
+    termsDialog.showModal();
+  });
+  termsDialog.querySelectorAll("[data-terms-close]").forEach((button) => {
+    button.addEventListener("click", () => termsDialog.close());
+  });
+  termsDialog.addEventListener("click", (event) => {
+    if (event.target === termsDialog) termsDialog.close();
+  });
+
   const startDate = document.querySelector("#start-date");
   const endDate = document.querySelector("#end-date");
+  const rentalPreset = document.querySelector("#rental-preset");
+  const rentalPresetHint = document.querySelector("#rental-preset-hint");
   const tabletQuantity = document.querySelector("#tablet-quantity");
   const bookingError = document.querySelector("#booking-error");
   const postcodeInput = document.querySelector("#customer-postcode");
@@ -400,14 +442,47 @@ if (bookingForm) {
     endDate.setCustomValidity(endError);
   }
 
+  const setEndDateFromPreset = () => {
+    const days = Number(rentalPreset.value);
+    const start = dateFromInput(startDate.value);
+    if (!days || !start) return;
+    const end = new Date(start);
+    end.setDate(end.getDate() + days);
+    endDate.value = toInputDate(end);
+  };
   const updateDates = () => {
     bookingError.hidden = true;
+    if (rentalPreset.value) setEndDateFromPreset();
+    updateSummary();
+  };
+  const updateEndDate = () => {
+    bookingError.hidden = true;
+    const start = dateFromInput(startDate.value);
+    const end = dateFromInput(endDate.value);
+    if (rentalPreset.value && start && end) {
+      const selectedDays = Math.round((end - start) / 86400000);
+      if (selectedDays !== Number(rentalPreset.value)) {
+        rentalPreset.value = "";
+        rentalPresetHint.hidden = true;
+      }
+    }
     updateSummary();
   };
   startDate.addEventListener("change", updateDates);
   startDate.addEventListener("input", updateDates);
-  endDate.addEventListener("change", updateDates);
-  endDate.addEventListener("input", updateDates);
+  endDate.addEventListener("change", updateEndDate);
+  endDate.addEventListener("input", updateEndDate);
+  rentalPreset.addEventListener("change", () => {
+    rentalPresetHint.hidden = !rentalPreset.value;
+    if (rentalPreset.value) setEndDateFromPreset();
+    updateSummary();
+  });
+  document.querySelectorAll(".price-card [data-rental-preset]").forEach((link) => {
+    link.addEventListener("click", () => {
+      rentalPreset.value = link.dataset.rentalPreset;
+      rentalPreset.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
   tabletQuantity.addEventListener("input", updateSummary);
   tabletQuantity.addEventListener("change", updateSummary);
   [postcodeInput, houseNumberInput, additionInput].forEach((input) => {
@@ -432,6 +507,12 @@ if (bookingForm) {
   bookingForm.addEventListener("submit", (event) => {
     event.preventDefault();
     bookingError.hidden = true;
+    if (!termsConsent.checked) {
+      bookingError.textContent = "Je moet akkoord gaan met de algemene voorwaarden voordat je je reserveringsaanvraag kunt versturen.";
+      bookingError.hidden = false;
+      termsConsent.focus();
+      return;
+    }
     const booking = getBooking();
     updateSummary();
     if (!booking.valid) {
@@ -470,6 +551,7 @@ if (bookingForm) {
       `Prijs reinigingstabletten: ${formatMoney.format(tabletsTotal)}`,
       "",
       `Totale indicatieve prijs: ${formatMoney.format(total)}`,
+      "Ik heb de algemene voorwaarden gelezen en ga hiermee akkoord.",
       `Opmerkingen: ${data.get("notes") || "Geen"}`,
       "",
       "Kun je de beschikbaarheid bevestigen? Ik begrijp dat dit een aanvraag is en nog geen definitieve reservering."
@@ -487,35 +569,55 @@ if (tabletCalculator) {
   const surfaceSelect = tabletCalculator.querySelector("#cleaning-surface");
   const soilSelect = tabletCalculator.querySelector("#cleaning-soil");
   const dimensions = tabletCalculator.querySelector("#calculator-dimensions");
-  const areaFields = tabletCalculator.querySelector("#calculator-area");
+  const quantityFields = tabletCalculator.querySelector("#calculator-quantity");
+  const quantityInput = tabletCalculator.querySelector("#surface-quantity");
+  const quantityLabel = tabletCalculator.querySelector("#surface-quantity-label");
+  const quantityHint = tabletCalculator.querySelector("#surface-quantity-hint");
   const result = tabletCalculator.querySelector("#calculator-result");
   const fixedAreas = { sofa2: 4, sofa3: 6, corner: 9, chair: 2, "dining-chair": 1 };
-  const names = { sofa2: "2-zitsbank", sofa3: "3-zitsbank", corner: "hoekbank", chair: "fauteuil", "dining-chair": "eetkamerstoel", carpet: "vloerkleed of tapijt", car: "autobekleding", mattress: "matras" };
+  const names = { sofa2: "2-zitsbank", sofa3: "3-zitsbank", corner: "hoekbank", chair: "fauteuil", "dining-chair": "eetkamerstoel", carpet: "vloerkleed of tapijt", car: "autostoel", mattress: "matras" };
   const readNumber = (selector) => Number.parseFloat(tabletCalculator.querySelector(selector).value.replace(",", "."));
 
   function updateCalculator() {
     const surface = surfaceSelect.value;
     dimensions.hidden = surface !== "carpet";
-    areaFields.hidden = surface !== "car" && surface !== "mattress";
+    quantityFields.hidden = surface !== "car" && surface !== "mattress";
+    if (surface === "car" || surface === "mattress") {
+      quantityLabel.textContent = surface === "car" ? "Aantal autostoelen" : "Aantal matrassen";
+      quantityHint.textContent = surface === "car"
+        ? "We rekenen met 1 autostoel als 1 fauteuil."
+        : "We rekenen met een standaard eenpersoonsmatras van 90 × 200 cm.";
+    }
     result.hidden = true;
     result.replaceChildren();
     if (!surface || !soilSelect.value) return;
     let area = fixedAreas[surface];
+    let quantity = 1;
     if (surface === "carpet") {
       const length = readNumber("#surface-length");
       const width = readNumber("#surface-width");
       if (!Number.isFinite(length) || length <= 0 || !Number.isFinite(width) || width <= 0) return;
       area = length * width;
     } else if (surface === "car" || surface === "mattress") {
-      area = readNumber("#surface-area");
-      if (!Number.isFinite(area) || area <= 0) return;
+      quantity = Number(quantityInput.value);
+      if (!Number.isInteger(quantity) || quantity < 1) return;
+      area = (surface === "car" ? fixedAreas.chair : 1.8) * quantity;
     }
     const tablets = Math.ceil(area / (soilSelect.value === "heavy" ? 4 : 6));
     const line = document.createElement("strong");
-    line.textContent = `Voor jouw ${names[surface]} heb je ongeveer ${tablets} ${tablets === 1 ? "Kärcher RM 760 reinigingstablet" : "Kärcher RM 760 reinigingstabletten"} nodig.`;
+    const surfaceName = surface === "car" || surface === "mattress"
+      ? `${quantity} ${names[surface]}${quantity === 1 ? "" : "en"}`
+      : names[surface];
+    line.textContent = `Voor jouw ${surfaceName} heb je ongeveer ${tablets} ${tablets === 1 ? "Kärcher RM 760 reinigingstablet" : "Kärcher RM 760 reinigingstabletten"} nodig.`;
     const note = document.createElement("p");
     note.textContent = "De Kärcher Puzzi 8/1 gebruikt 1 tablet per 4 liter water. Gebruik niet meer reinigingsmiddel dan nodig. Dit is een richtlijn; het werkelijke verbruik hangt af van de stof en vervuiling.";
-    result.append(line, note);
+    result.append(line);
+    if (surface === "car" || surface === "mattress") {
+      const assumption = document.createElement("p");
+      assumption.textContent = quantityHint.textContent;
+      result.append(assumption);
+    }
+    result.append(note);
     result.hidden = false;
   }
 
