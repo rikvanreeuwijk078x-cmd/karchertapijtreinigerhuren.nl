@@ -160,19 +160,8 @@ if (bookingForm) {
 
   const startDate = document.querySelector("#start-date");
   const endDate = document.querySelector("#end-date");
-  const rentalPreset = document.querySelector("#rental-preset");
-  const rentalPresetHint = document.querySelector("#rental-preset-hint");
   const tabletQuantity = document.querySelector("#tablet-quantity");
   const bookingError = document.querySelector("#booking-error");
-  const postcodeInput = document.querySelector("#customer-postcode");
-  const houseNumberInput = document.querySelector("#customer-house-number");
-  const additionInput = document.querySelector("#customer-addition");
-  const deliveryStatus = document.querySelector("#delivery-status");
-  const deliveryResult = document.querySelector("#delivery-result");
-  let recognizedAddress = null;
-  let deliveryRequest = null;
-  let deliveryTimer = 0;
-  let lastDeliveryKey = "";
   const formatMoney = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
   const formatDate = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const formatCalendarMonth = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric" });
@@ -185,102 +174,6 @@ if (bookingForm) {
     tabletQuantity.value = String(quantity);
     return quantity;
   };
-  const normalizePostcode = () => postcodeInput.value.replace(/\s+/g, "").toUpperCase();
-  const currentDeliveryKey = () => `${normalizePostcode()}|${houseNumberInput.value.trim().toUpperCase()}|${additionInput.value.trim().toUpperCase()}`;
-  const isValidDutchPostcode = () => /^\d{4}[A-Z]{2}$/.test(normalizePostcode());
-  const setDeliveryStatus = (message) => {
-    deliveryStatus.textContent = message;
-    deliveryStatus.hidden = !message;
-  };
-
-  function showRecognizedAddress(address) {
-    deliveryResult.replaceChildren();
-    deliveryResult.className = "delivery-result is-address";
-    const line = document.createElement("strong");
-    line.className = "delivery-address-line";
-    const check = document.createElement("span");
-    check.setAttribute("aria-hidden", "true");
-    check.textContent = "✓";
-    line.append(check, document.createTextNode(`${address.streetName} ${address.houseNumberLabel} · ${address.city}`));
-    deliveryResult.append(line);
-    deliveryResult.hidden = false;
-  }
-
-  function requestAddressLookup() {
-    window.clearTimeout(deliveryTimer);
-    const key = currentDeliveryKey();
-    if (key !== lastDeliveryKey) {
-      deliveryRequest?.abort();
-      deliveryRequest = null;
-    }
-    if (!isValidDutchPostcode() || !houseNumberInput.value.trim()) {
-      recognizedAddress = null;
-      lastDeliveryKey = "";
-      deliveryResult.hidden = true;
-      setDeliveryStatus(!normalizePostcode() || !houseNumberInput.value.trim()
-        ? "Vul je postcode en huisnummer in."
-        : "Vul een geldige Nederlandse postcode in, bijvoorbeeld 1234 AB.");
-      return;
-    }
-    if (key === lastDeliveryKey) return;
-    recognizedAddress = null;
-    deliveryResult.hidden = true;
-    setDeliveryStatus("Adres wordt opgezocht…");
-    deliveryTimer = window.setTimeout(async () => {
-      deliveryRequest?.abort();
-      const controller = new AbortController();
-      deliveryRequest = controller;
-      lastDeliveryKey = key;
-      try {
-        const params = new URLSearchParams({ postcode: normalizePostcode(), houseNumber: houseNumberInput.value.trim(), addition: additionInput.value.trim() });
-        const response = await fetch(`/api/address-lookup?${params}`, { signal: controller.signal, headers: { Accept: "application/json" } });
-        const contentType = response.headers.get("content-type") || "";
-        let payload = null;
-        if (!response.ok) {
-          console.error("Address lookup endpoint rejected the request", { status: response.status, contentType });
-          if (/application\/(?:[\w.+-]*\+)?json\b/i.test(contentType)) {
-            try { payload = await response.json(); } catch (error) {
-              console.error("Address lookup endpoint returned invalid error JSON", { status: response.status, error: error.message });
-            }
-          }
-          if (response.status === 404) {
-            if (key !== currentDeliveryKey()) return;
-            lastDeliveryKey = key;
-            setDeliveryStatus("We kunnen dit adres niet automatisch vinden. Controleer je postcode en huisnummer.");
-            return;
-          }
-          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
-        }
-        if (!/application\/(?:[\w.+-]*\+)?json\b/i.test(contentType)) {
-          console.error("Address lookup endpoint returned a non-JSON response", { status: response.status, contentType });
-          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
-        }
-        try { payload = await response.json(); } catch (error) {
-          console.error("Address lookup endpoint returned invalid JSON", { status: response.status, contentType, error: error.message });
-          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
-        }
-        if (typeof payload?.streetName !== "string" || !payload.streetName.trim() || typeof payload?.houseNumberLabel !== "string" || !payload.houseNumberLabel.trim() || typeof payload?.postcode !== "string" || typeof payload?.city !== "string" || !payload.city.trim()) {
-          console.error("Address lookup endpoint returned incomplete address data", { status: response.status, contentType });
-          throw Object.assign(new Error("We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw."), { safeForCustomer: true });
-        }
-        if (key !== currentDeliveryKey()) return;
-        recognizedAddress = { key, streetName: payload.streetName, houseNumberLabel: payload.houseNumberLabel, postcode: payload.postcode, city: payload.city };
-        lastDeliveryKey = key;
-        setDeliveryStatus("");
-        showRecognizedAddress(recognizedAddress);
-      } catch (error) {
-        if (error.name === "AbortError" || key !== currentDeliveryKey()) return;
-        console.error("Address lookup request failed", { name: error.name, message: error.message });
-        recognizedAddress = null;
-        setDeliveryStatus(error.safeForCustomer ? error.message : "We kunnen dit adres momenteel niet automatisch vinden. Probeer het later opnieuw.");
-        deliveryResult.hidden = true;
-      } finally {
-        if (deliveryRequest === controller) {
-          deliveryRequest = null;
-        }
-      }
-    }, 500);
-  }
   const dateFromInput = (value) => {
     if (!value) return null;
     const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim());
@@ -442,53 +335,20 @@ if (bookingForm) {
     endDate.setCustomValidity(endError);
   }
 
-  const setEndDateFromPreset = () => {
-    const days = Number(rentalPreset.value);
-    const start = dateFromInput(startDate.value);
-    if (!days || !start) return;
-    const end = new Date(start);
-    end.setDate(end.getDate() + days);
-    endDate.value = toInputDate(end);
-  };
   const updateDates = () => {
     bookingError.hidden = true;
-    if (rentalPreset.value) setEndDateFromPreset();
     updateSummary();
   };
   const updateEndDate = () => {
     bookingError.hidden = true;
-    const start = dateFromInput(startDate.value);
-    const end = dateFromInput(endDate.value);
-    if (rentalPreset.value && start && end) {
-      const selectedDays = Math.round((end - start) / 86400000);
-      if (selectedDays !== Number(rentalPreset.value)) {
-        rentalPreset.value = "";
-        rentalPresetHint.hidden = true;
-      }
-    }
     updateSummary();
   };
   startDate.addEventListener("change", updateDates);
   startDate.addEventListener("input", updateDates);
   endDate.addEventListener("change", updateEndDate);
   endDate.addEventListener("input", updateEndDate);
-  rentalPreset.addEventListener("change", () => {
-    rentalPresetHint.hidden = !rentalPreset.value;
-    if (rentalPreset.value) setEndDateFromPreset();
-    updateSummary();
-  });
-  document.querySelectorAll(".price-card [data-rental-preset]").forEach((link) => {
-    link.addEventListener("click", () => {
-      rentalPreset.value = link.dataset.rentalPreset;
-      rentalPreset.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  });
   tabletQuantity.addEventListener("input", updateSummary);
   tabletQuantity.addEventListener("change", updateSummary);
-  [postcodeInput, houseNumberInput, additionInput].forEach((input) => {
-    input.addEventListener("input", requestAddressLookup);
-    input.addEventListener("change", requestAddressLookup);
-  });
   const tabletInfoToggle = document.querySelector(".tablet-info-toggle");
   const tabletInfo = document.querySelector("#tablet-info");
   tabletInfoToggle.addEventListener("click", () => {
@@ -520,12 +380,6 @@ if (bookingForm) {
       else endDate.reportValidity();
       return;
     }
-    if (!recognizedAddress || recognizedAddress.key !== currentDeliveryKey()) {
-      bookingError.textContent = "Vul een geldig bezorgadres in en wacht tot we het adres hebben herkend.";
-      bookingError.hidden = false;
-      postcodeInput.focus();
-      return;
-    }
     if (!bookingForm.reportValidity()) return;
 
     const tablets = clampTabletQuantity();
@@ -537,13 +391,16 @@ if (bookingForm) {
       "",
       `Naam: ${data.get("name")}`,
       `Telefoonnummer: ${data.get("phone")}`,
+      `E-mailadres: ${data.get("email")}`,
+      `Straatnaam: ${data.get("street")}`,
+      `Postcode: ${data.get("postcode")}`,
+      `Huisnummer: ${data.get("houseNumber")}`,
+      `Toevoeging: ${data.get("addition") || "Geen"}`,
+      `Woonplaats: ${data.get("city")}`,
+      `Opmerkingen: ${data.get("notes") || "Geen"}`,
       `Gewenste huurperiode: ${booking.days} ${booking.days === 1 ? "dag" : "dagen"}`,
       `Gewenste datum: ${formatDate.format(booking.start)} t/m ${formatDate.format(booking.end)}`,
       `Huurprijs: ${formatMoney.format(booking.rent)}`,
-      `E-mailadres: ${data.get("email")}`,
-      "Bezorgadres:",
-      `${recognizedAddress.streetName} ${recognizedAddress.houseNumberLabel}`,
-      `${recognizedAddress.postcode} ${recognizedAddress.city}`,
       "Let op: eventuele bezorgkosten worden nog apart afgestemd.",
       "",
       "Aanvullende producten:",
@@ -552,7 +409,6 @@ if (bookingForm) {
       "",
       `Totale indicatieve prijs: ${formatMoney.format(total)}`,
       "Ik heb de algemene voorwaarden gelezen en ga hiermee akkoord.",
-      `Opmerkingen: ${data.get("notes") || "Geen"}`,
       "",
       "Kun je de beschikbaarheid bevestigen? Ik begrijp dat dit een aanvraag is en nog geen definitieve reservering."
     ].join("\n");

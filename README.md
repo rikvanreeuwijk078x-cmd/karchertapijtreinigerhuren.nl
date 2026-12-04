@@ -6,14 +6,11 @@ Statische Nederlandstalige verhuurwebsite voor een Kärcher tapijtreiniger.
 
 - `index.html` — pagina-inhoud en reserveringsmodule.
 - `style.css` — responsive vormgeving.
-- `script.js` — reserveringslogica, adrescontrole en WhatsApp-aanvraag.
-- `netlify/functions/address-lookup.mjs` — beveiligde adresopvraag bij PDOK.
+- `script.js` — reserveringslogica en WhatsApp-aanvraag.
 
 ## Netlify deploy
 
-Netlify bouwt de website met `npm run build`, publiceert `dist` en herschrijft `/api/address-lookup` naar de Netlify Function.
-
-De Function gebruikt de PDOK Locatieserver om postcode, huisnummer en eventuele toevoeging te controleren en de officiële straatnaam en woonplaats op te halen. Hiervoor is geen API-sleutel nodig. De browser vraagt de Function pas op nadat postcode en huisnummer zijn ingevuld; de Function controleert de PDOK-respons voordat adresgegevens worden teruggestuurd.
+Netlify bouwt de website met `npm run build` en publiceert `dist`. Het reserveringsformulier controleert alleen de verplichte invoervelden en haalt geen adresgegevens op. Postcode, huisnummer en eventuele toevoeging worden rechtstreeks in het WhatsApp-bericht opgenomen.
 
 Bezorgkosten en rijafstanden worden niet automatisch berekend. Eventuele bezorgkosten worden na de reserveringsaanvraag afgestemd.
 
