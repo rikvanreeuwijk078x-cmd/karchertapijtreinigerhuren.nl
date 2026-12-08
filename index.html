@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="nl">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Huur de Kärcher Puzzi 8/1 vanaf € 40 per dag. Persoonlijk bezorgd en opgehaald, met uitleg en een eenvoudige reserveringsaanvraag via WhatsApp.">
+    <meta name="description" content="Huur de Kärcher Puzzi 8/1 vanaf € 55 per dag. Persoonlijk bezorgd en opgehaald, met uitleg en een eenvoudige reserveringsaanvraag via WhatsApp.">
     <meta name="theme-color" content="#fffdf7">
     <title>Kärcher tapijtreiniger huren | Persoonlijk bezorgd</title>
     <link rel="canonical" href="https://karchertapijtreinigerhuren.nl/">
@@ -16,7 +16,8 @@
   </head>
   <body>
     <a class="skip-link" href="#main">Ga naar de inhoud</a>
-    <header class="site-header">
+    <div class="welcome-promo-bar" id="welcome-promo-bar" hidden>Ontvang tijdelijk 27% korting met <strong>WELKOM27</strong></div>
+    <header class="site-header" id="site-header">
       <div class="container header-inner">
         <a class="brand" href="#home" aria-label="Kärcher reiniger huren, naar de startpagina"><img src="assets/logo-navigatie.png" alt="Kärcher tapijtreiniger huren" width="2172" height="724"></a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation"><span class="sr-only">Menu openen</span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></button>
@@ -25,14 +26,25 @@
         </nav>
       </div>
     </header>
-    <aside class="welcome-card" id="welcome-card" role="status" aria-live="polite" aria-label="Kennismaking met Rik" hidden>
-      <button class="welcome-close" type="button" aria-label="Welkomstmelding sluiten">×</button>
+    <div class="welcome-overlay" id="welcome-overlay" hidden>
+      <section class="welcome-modal" id="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-description">
+        <button class="welcome-close" type="button" aria-label="Sluiten">×</button>
+        <p class="welcome-modal-eyebrow">Leuk dat je er bent!</p>
+        <h2 id="welcome-title">Ontvang 27% welkomstkorting!</h2>
+        <p id="welcome-description">Huur onze professionele Kärcher tapijt- en meubelreiniger en profiteer van 27% korting op je eerste verhuur.</p>
+        <div class="welcome-code"><span>Jouw kortingscode:</span><strong>WELKOM27</strong></div>
+        <a class="button welcome-link" href="#prijzen">Bekijk de mogelijkheden</a>
+        <small>Eenmalig geldig voor nieuwe klanten.</small>
+      </section>
+    </div>
+    <aside class="welcome-card" id="personal-welcome" role="status" aria-live="polite" aria-label="Kennismaking met Rik" hidden>
+      <button class="welcome-personal-close" type="button" aria-label="Welkomstmelding sluiten">×</button>
       <img class="welcome-photo" src="assets/profielfoto.png" alt="" width="1247" height="1247" decoding="async">
       <div class="welcome-copy">
         <h2>Hoi, ik ben Rik!</h2>
         <p class="welcome-intro">Het gezicht achter deze verhuurservice.</p>
         <p>Vragen over het huren? Ik help je graag verder!</p>
-        <a class="welcome-link" href="#over-mij">Meer over mij <span aria-hidden="true">→</span></a>
+        <a class="welcome-about-link" href="#over-mij">Meer over mij <span aria-hidden="true">→</span></a>
       </div>
     </aside>
     <main id="main">
@@ -122,10 +134,16 @@
             <aside class="booking-summary" aria-live="polite" aria-labelledby="summary-title">
               <h3 id="summary-title"><span class="booking-step-number">4</span>Jouw prijsindicatie</h3>
               <dl><div><dt>Huurperiode</dt><dd id="summary-period">Nog niet gekozen</dd></div><div><dt>Huurprijs</dt><dd id="summary-rental">€ 0,00</dd></div><div><dt>Reinigingstabletten</dt><dd id="summary-tablets">Niet geselecteerd</dd></div></dl>
-              <p class="summary-total"><span>Totaal indicatief</span><strong id="summary-total">€ 0,00</strong></p>
-              <p class="summary-note">Geen borg. Accessoires zijn optioneel; geselecteerde producten zijn inbegrepen in deze indicatie. Je aanvraag is nog geen definitieve reservering. Ik bevestig beschikbaarheid en afspraken persoonlijk.</p>
+              <p class="summary-total"><span>Totaal indicatief</span><span class="summary-total-values"><s id="summary-total-original" hidden>€ 0,00</s><strong id="summary-total">€ 0,00</strong></span></p>
+              <p class="summary-savings" id="summary-savings" hidden></p>
+              <div class="coupon-entry">
+                <label for="coupon-code">Heb je een welkomstkortingscode?</label>
+                <div class="coupon-controls"><input id="coupon-code" type="text" autocomplete="off" aria-describedby="coupon-message"><button class="button button-outline" id="coupon-apply" type="button">Toepassen</button></div>
+                <p id="coupon-message" class="coupon-message" aria-live="polite" hidden></p>
+              </div>
+              <p class="summary-note">Geen borg. Je aanvraag is vrijblijvend; ik bevestig persoonlijk de beschikbaarheid en afspraken.</p>
               <p class="booking-last-step"><span class="booking-step-number">5</span>Verstuur je aanvraag</p>
-              <p class="delivery-cost-note">Let op: er kunnen nog bezorgkosten bijkomen. De eventuele bezorgkosten worden na je reserveringsaanvraag met je afgestemd.</p>
+              <p class="delivery-cost-note">Let op: eventuele bezorgkosten worden achteraf met je afgestemd.</p>
               <label class="terms-consent" for="terms-consent"><input id="terms-consent" name="termsConsent" type="checkbox"><span>Ik heb de <a href="#terms-dialog" id="terms-link">algemene voorwaarden</a> gelezen en ga hiermee akkoord.</span></label>
               <button class="button booking-submit" type="submit">Verstuur reservering via WhatsApp <span aria-hidden="true">→</span></button>
               <p class="booking-error" id="booking-error" role="alert" hidden></p>
@@ -167,9 +185,9 @@
       <section class="pricing section" id="prijzen" data-view="home">
         <div class="container"><div class="section-heading"><p class="eyebrow">Kies wat bij je past</p><h2>Duidelijke huurprijzen.</h2><p>Reserveer de periode die past bij jouw schoonmaakklus.</p></div>
           <div class="price-grid">
-            <article class="price-card"><p class="price-eyebrow">VOOR EEN GERICHTE KLUS</p><h3>Dagverhuur</h3><p class="price"><span>€ 40</span>,-</p><p class="price-description">Perfect voor een gerichte schoonmaakklus. Huur de Kärcher reiniger voor een dag en geef jouw meubels, tapijt of bekleding een grondige reinigingsbeurt.</p><a class="button button-outline" href="#reservation">Reserveer dagverhuur →</a></article>
-            <article class="price-card price-card-featured"><span class="price-badge">MEEST GEKOZEN</span><p class="price-eyebrow">MEER TIJD, VOORDELIG GEREGELD</p><h3>Weekenddeal</h3><p class="price"><span>€ 70</span>,-</p><p class="rental-period">Van vrijdagavond tot maandagavond</p><p class="price-description">Neem lekker de tijd voor je schoonmaakklus. Met de weekenddeal heb je de hele zaterdag en zondag de beschikking over de reiniger, zonder dat je je hoeft te haasten.</p><a class="button" href="#reservation">Reserveer weekenddeal →</a></article>
-            <article class="price-card"><p class="price-eyebrow">VOOR GROTERE SCHOONMAAKKLUSSEN</p><h3>Weekverhuur</h3><p class="price"><span>€ 95</span>,-</p><p class="rental-period">7 dagen huren</p><p class="price-description">Wil je meerdere ruimtes reinigen of rustig de tijd nemen voor je hele interieur? Met de weekverhuur heb je maar liefst 7 dagen de beschikking over de Kärcher reiniger.</p><a class="button button-outline" href="#reservation">Reserveer weekverhuur →</a></article>
+            <article class="price-card"><p class="price-eyebrow">VOOR EEN GERICHTE KLUS</p><h3>Dagverhuur</h3><p class="price"><span>€ 55</span>,-</p><p class="price-description">Perfect voor een gerichte schoonmaakklus. Huur de Kärcher reiniger voor een dag en geef jouw meubels, tapijt of bekleding een grondige reinigingsbeurt.</p><a class="button button-outline" href="#reservation">Reserveer dagverhuur →</a></article>
+            <article class="price-card price-card-featured"><span class="price-badge">MEEST GEKOZEN</span><p class="price-eyebrow">MEER TIJD, VOORDELIG GEREGELD</p><h3>Weekenddeal</h3><p class="price"><span>€ 85</span>,-</p><p class="rental-period">Van vrijdagavond tot maandagavond</p><p class="price-description">Neem lekker de tijd voor je schoonmaakklus. Met de weekenddeal heb je de hele zaterdag en zondag de beschikking over de reiniger, zonder dat je je hoeft te haasten.</p><a class="button" href="#reservation">Reserveer weekenddeal →</a></article>
+            <article class="price-card"><p class="price-eyebrow">VOOR GROTERE SCHOONMAAKKLUSSEN</p><h3>Weekverhuur</h3><p class="price"><span>€ 110</span>,-</p><p class="rental-period">7 dagen huren</p><p class="price-description">Wil je meerdere ruimtes reinigen of rustig de tijd nemen voor je hele interieur? Met de weekverhuur heb je maar liefst 7 dagen de beschikking over de Kärcher reiniger.</p><a class="button button-outline" href="#reservation">Reserveer weekverhuur →</a></article>
           </div>
           <p class="price-note">De genoemde huurprijzen zijn exclusief eventuele reinigingstabletten. Deze zijn optioneel bij te bestellen.</p>
         </div>
@@ -218,15 +236,14 @@
           <div class="puzzi-benefits" aria-label="Voordelen van de Kärcher Puzzi 8/1"><article><span aria-hidden="true">✦</span><h3>Grondige extractie</h3><p>Reinigingsoplossing wordt ingebracht en samen met losgekomen vuil opgezogen.</p></article><article><span aria-hidden="true">⌂</span><h3>Voor veel textiel</h3><p>Geschikt voor meubels, matrassen, tapijt, vloerkleden en autobekleding.</p></article><article><span aria-hidden="true">◷</span><h3>Snel weer droog</h3><p>De krachtige zuigwerking helpt de droogtijd na het reinigen te beperken.</p></article></div>
         </div>
       </section>
-      <section class="faq section" id="vragen" data-view="home"><div class="container faq-grid"><div class="section-heading"><p class="eyebrow">Goed om te weten</p><h2>Veelgestelde vragen.</h2><p>Staat jouw vraag er niet bij? Stuur mij gerust een bericht.</p></div><div class="faq-list"><details><summary>Wat kost het huren?</summary><p>Dagverhuur kost € 40,- per dag. De weekenddeal kost € 70,- van vrijdagavond tot maandagavond. In de reserveringsmodule zie je direct de indicatieve prijs voor je datums en eventuele accessoires.</p></details><details><summary>Zijn reinigingstabletten inbegrepen?</summary><p>Reinigingstabletten zijn optioneel bij te bestellen. De actuele staffelprijs zie je direct in de reserveringsmodule.</p></details><details><summary>Kan de reiniger ’s avonds worden bezorgd?</summary><p>Ja, we spreken samen een bezorgmoment af. De weekenddeal loopt van vrijdagavond tot maandagavond.</p></details><details><summary>Wat kan ik reinigen?</summary><p>Je kunt onder andere banken, fauteuils, eetkamerstoelen, vloerkleden, tapijt, matrassen en autobekleding reinigen. Controleer het onderhoudslabel en test eerst op een onopvallende plek.</p></details><details><summary>Hoe reserveer ik?</summary><p>Vul de reserveringsmodule in en verstuur je aanvraag via WhatsApp. Je aanvraag is nog geen definitieve reservering; ik bevestig zelf de beschikbaarheid en afspraken.</p></details><details><summary>Moet ik borg betalen?</summary><p>Nee, je betaalt geen borg.</p></details><details><summary>Hoe werkt de bezorging en het ophalen?</summary><p>Ik bezorg de Puzzi persoonlijk bij je thuis, geef uitleg en haal de machine na afloop van de afgesproken periode weer op.</p></details></div></div></section>
+      <section class="faq section" id="vragen" data-view="home"><div class="container faq-grid"><div class="section-heading"><p class="eyebrow">Goed om te weten</p><h2>Veelgestelde vragen.</h2><p>Staat jouw vraag er niet bij? Stuur mij gerust een bericht.</p></div><div class="faq-list"><details><summary>Wat kost het huren?</summary><p>Dagverhuur kost € 55,- per dag. De weekenddeal kost € 85,- van vrijdagavond tot maandagavond en weekverhuur kost € 110,-. In de reserveringsmodule zie je direct de indicatieve prijs voor je datums en eventuele accessoires.</p></details><details><summary>Zijn reinigingstabletten inbegrepen?</summary><p>Reinigingstabletten zijn optioneel bij te bestellen. De actuele staffelprijs zie je direct in de reserveringsmodule.</p></details><details><summary>Kan de reiniger ’s avonds worden bezorgd?</summary><p>Ja, we spreken samen een bezorgmoment af. De weekenddeal loopt van vrijdagavond tot maandagavond.</p></details><details><summary>Wat kan ik reinigen?</summary><p>Je kunt onder andere banken, fauteuils, eetkamerstoelen, vloerkleden, tapijt, matrassen en autobekleding reinigen. Controleer het onderhoudslabel en test eerst op een onopvallende plek.</p></details><details><summary>Hoe reserveer ik?</summary><p>Vul de reserveringsmodule in en verstuur je aanvraag via WhatsApp. Je aanvraag is nog geen definitieve reservering; ik bevestig zelf de beschikbaarheid en afspraken.</p></details><details><summary>Moet ik borg betalen?</summary><p>Nee, je betaalt geen borg.</p></details><details><summary>Hoe werkt de bezorging en het ophalen?</summary><p>Ik bezorg de Puzzi persoonlijk bij je thuis, geef uitleg en haal de machine na afloop van de afgesproken periode weer op.</p></details></div></div></section>
 
       <section class="contact-section" id="contact" data-view="home"><div class="container contact-inner"><div><p class="eyebrow eyebrow-light">Klaar om te beginnen?</p><h2>Reserveer jouw reiniger.</h2><p>Vragen over huren of het juiste reinigingsmiddel? Stuur mij gerust een WhatsApp.</p><a class="button button-light" href="#reservation">Reserveer nu <span aria-hidden="true">→</span></a></div><div class="contact-note"><span class="contact-icon" aria-hidden="true">↗</span><p><strong>Persoonlijk contact, snel geregeld.</strong><br>Ik bevestig je aanvraag en beschikbaarheid persoonlijk via WhatsApp.</p></div></div></section>
     </main>
-    <footer class="site-footer"><div class="container footer-inner"><a class="brand footer-brand" href="#main"><span class="brand-mark" aria-hidden="true">K</span><span>Kärcher reiniger huren</span></a><p>© <span id="current-year"></span> karchertapijtreinigerhuren.nl</p><a href="#main">Terug naar boven ↑</a></div></footer>
+    <footer class="site-footer"><div class="container footer-inner"><a class="brand footer-brand" href="#main" aria-label="Naar de startpagina"><img src="assets/footer-logo.png" alt="karchertapijtreinigerhuren.nl" width="2180" height="724"></a><p>© <span id="current-year"></span> karchertapijtreinigerhuren.nl</p><a href="#main">Terug naar boven ↑</a></div></footer>
     <a class="whatsapp-float whatsapp-link" href="#contact" aria-label="Stel je vraag via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="whatsapp-bubble" d="M20.2 11.6a8.2 8.2 0 0 1-12.1 7.1L4 20l1.3-3.7a8.2 8.2 0 1 1 14.9-4.7Z"></path><path class="whatsapp-phone" d="M8 7.4c.4-.4 1-.4 1.3.1l1.4 2c.3.4.2.9-.1 1.3l-.9.9c.7 1.4 1.8 2.5 3.2 3.2l.9-.9c.4-.3.9-.4 1.3-.1l2 1.4c.5.3.5.9.1 1.3l-.9 1c-.6.6-1.5.8-2.4.5-4-1.3-7.2-4.5-8.5-8.5-.3-.9-.1-1.8.5-2.4L8 7.4Z"></path></svg></a>
   </body>
 </html>
-
 
 
 

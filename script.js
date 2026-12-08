@@ -80,40 +80,98 @@ function showView() {
 window.addEventListener("hashchange", showView);
 showView();
 
-// Toon de persoonlijke kennismaking één keer per browsersessie, na één seconde.
-const welcomeCard = document.querySelector("#welcome-card");
-if (welcomeCard) {
-  const welcomeKey = "rik-welcome-dismissed-v1";
-  const legacyWelcomeKey = "rik-welcome-shown";
-  const forceWelcomeForTest = new URLSearchParams(window.location.search).get("welcome") === "1";
-  // Oude versies bewaarden ook een status wanneer de melding alleen was getoond.
-  // Die status mag de herstelde melding niet onbedoeld blijven verbergen.
-  try { sessionStorage.removeItem(legacyWelcomeKey); } catch (_) { /* Sessie-opslag kan geblokkeerd zijn. */ }
-  const closeWelcome = () => {
-    welcomeCard.classList.remove("is-visible");
-    welcomeCard.hidden = true;
+// Toon de introductiekorting eenmaal per browsersessie, vijf seconden na binnenkomst.
+const welcomeOverlay = document.querySelector("#welcome-overlay");
+if (welcomeOverlay) {
+  const welcomeKey = "rik-welcome-discount-dismissed-v1";
+  const promoBar = document.querySelector("#welcome-promo-bar");
+  const siteHeader = document.querySelector("#site-header");
+  const closeButton = welcomeOverlay.querySelector(".welcome-close");
+  const actionLink = welcomeOverlay.querySelector(".welcome-link");
+  const personalWelcome = document.querySelector("#personal-welcome");
+  const personalWelcomeKey = "rik-personal-welcome-dismissed-v1";
+  const personalCloseButton = personalWelcome.querySelector(".welcome-personal-close");
+  let personalWelcomeTimer = null;
+  const setBackgroundInert = (value) => [...document.body.children]
+    .filter((element) => element !== welcomeOverlay)
+    .forEach((element) => { element.inert = value; });
+  const showPromoBar = () => {
+    promoBar.hidden = false;
+    document.body.style.setProperty("--promo-bar-height", `${promoBar.offsetHeight}px`);
+    document.body.style.setProperty("--site-header-height", `${siteHeader.offsetHeight}px`);
+    document.body.classList.add("has-promo-bar");
   };
-  welcomeCard.querySelector(".welcome-close").addEventListener("click", () => {
-    try { sessionStorage.setItem(welcomeKey, "1"); } catch (_) { /* Opslag kan door browserinstellingen geblokkeerd zijn. */ }
+  window.addEventListener("resize", () => {
+    if (!promoBar.hidden) {
+      document.body.style.setProperty("--promo-bar-height", `${promoBar.offsetHeight}px`);
+      document.body.style.setProperty("--site-header-height", `${siteHeader.offsetHeight}px`);
+    }
+  });
+  const showPersonalWelcome = () => {
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem(personalWelcomeKey) === "1"; } catch (_) { /* Ga door zonder sessie-opslag. */ }
+    if (!dismissed) {
+      try { sessionStorage.setItem(personalWelcomeKey, "1"); } catch (_) { /* Ga door zonder sessie-opslag. */ }
+      personalWelcome.hidden = false;
+      requestAnimationFrame(() => personalWelcome.classList.add("is-visible"));
+    }
+  };
+  const schedulePersonalWelcome = () => {
+    if (personalWelcomeTimer === null) personalWelcomeTimer = window.setTimeout(showPersonalWelcome, 5000);
+  };
+  const closePersonalWelcome = () => {
+    try { sessionStorage.setItem(personalWelcomeKey, "1"); } catch (_) { /* Ga door zonder sessie-opslag. */ }
+    personalWelcome.classList.remove("is-visible");
+    personalWelcome.hidden = true;
+  };
+  personalCloseButton.addEventListener("click", closePersonalWelcome);
+  personalWelcome.querySelector(".welcome-about-link").addEventListener("click", closePersonalWelcome);
+  const closeWelcome = () => {
+    welcomeOverlay.hidden = true;
+    document.body.classList.remove("welcome-modal-open");
+    setBackgroundInert(false);
+    showPromoBar();
+    schedulePersonalWelcome();
+  };
+  closeButton.addEventListener("click", () => {
+    try { sessionStorage.setItem(welcomeKey, "1"); } catch (_) { /* Ga door zonder sessie-opslag. */ }
     closeWelcome();
   });
-  welcomeCard.querySelector(".welcome-link").addEventListener("click", () => {
-    try { sessionStorage.setItem(welcomeKey, "1"); } catch (_) { /* Opslag kan door browserinstellingen geblokkeerd zijn. */ }
+  actionLink.addEventListener("click", () => {
+    try { sessionStorage.setItem(welcomeKey, "1"); } catch (_) { /* Ga door zonder sessie-opslag. */ }
     closeWelcome();
+  });
+  welcomeOverlay.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusable = [...welcomeOverlay.querySelectorAll("button, a[href]")];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   });
   window.setTimeout(() => {
     let dismissed = false;
     try { dismissed = sessionStorage.getItem(welcomeKey) === "1"; } catch (_) { /* Ga door zonder sessie-opslag. */ }
-    const hashTarget = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
-    const isHomepageView = !hashTarget || hashTarget.dataset.view === "home";
-    if (isHomepageView && (forceWelcomeForTest || !dismissed)) {
-      welcomeCard.hidden = false;
-      requestAnimationFrame(() => welcomeCard.classList.add("is-visible"));
+    if (!dismissed) {
+      welcomeOverlay.hidden = false;
+      document.body.classList.add("welcome-modal-open");
+      setBackgroundInert(true);
+      closeButton.focus();
+    } else {
+      showPromoBar();
+      schedulePersonalWelcome();
     }
-  }, 3000);
-  window.addEventListener("hashchange", () => {
-    if (window.location.hash !== "#home" && welcomeCard.classList.contains("is-visible")) closeWelcome();
-  });
+  }, 5000);
 }
 
 const bookingForm = document.querySelector("#reservation-form");
@@ -165,10 +223,30 @@ if (bookingForm) {
   const formatMoney = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
   const formatDate = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const formatCalendarMonth = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric" });
-  const rentalPrices = [0, 40, 50, 70, 75, 80, 90, 95];
-  const rentalPrice = (days) => days <= 7 ? rentalPrices[days] : 95 + (days - 7) * 10;
+  const rentalPrices = [0, 55, 65, 85, 90, 95, 105, 110];
+  const rentalPrice = (days) => days <= 7 ? rentalPrices[days] : 110 + (days - 7) * 10;
   const tabletPrices = [0, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
   const tabletPrice = (quantity) => quantity <= 10 ? tabletPrices[quantity] : quantity + 4;
+  const couponInput = document.querySelector("#coupon-code");
+  const couponMessage = document.querySelector("#coupon-message");
+  let couponApplied = false;
+  const calculatePricing = (booking, tablets) => {
+    const rentalCents = Math.round((booking.valid ? booking.rent : 0) * 100);
+    const tabletsCents = Math.round(tabletPrice(tablets) * 100);
+    const discountCents = couponApplied && booking.valid ? Math.round(rentalCents * 27 / 100) : 0;
+    return { rentalCents, discountCents, discountedRentalCents: rentalCents - discountCents, tabletsCents, totalCents: rentalCents - discountCents + tabletsCents };
+  };
+  const formatCents = (cents) => formatMoney.format(cents / 100);
+  const applyCoupon = () => {
+    const isValid = couponInput.value.trim().toUpperCase() === "WELKOM27";
+    couponApplied = isValid;
+    couponMessage.hidden = false;
+    couponMessage.classList.toggle("is-success", isValid);
+    couponMessage.textContent = isValid
+      ? "Kortingscode WELKOM27 is toegepast."
+      : "Deze kortingscode is niet geldig. Controleer de code en probeer het opnieuw.";
+    updateSummary();
+  };
   const clampTabletQuantity = () => {
     const quantity = Math.min(20, Math.max(0, Number.parseInt(tabletQuantity.value, 10) || 0));
     tabletQuantity.value = String(quantity);
@@ -301,9 +379,7 @@ if (bookingForm) {
   function updateSummary() {
     const booking = getBooking();
     const tablets = clampTabletQuantity();
-    const tabletsTotal = tabletPrice(tablets);
-    const accessoryTotal = tabletsTotal;
-    const total = booking.valid ? booking.rent + accessoryTotal : null;
+    const pricing = calculatePricing(booking, tablets);
     const dateValidationMessage = document.querySelector("#date-validation-message");
     dateValidationMessage.textContent = booking.message;
     dateValidationMessage.hidden = !booking.message;
@@ -311,18 +387,30 @@ if (bookingForm) {
     rentalPriceResult.hidden = !booking.valid;
     if (booking.valid) {
       document.querySelector("#rental-days-text").textContent = `Je huurt de tapijtreiniger ${booking.days} ${booking.days === 1 ? "dag" : "dagen"}.`;
-      document.querySelector("#rental-price-value").textContent = formatMoney.format(booking.rent);
-      document.querySelector("#rental-price-average").textContent = `Gemiddeld ${formatMoney.format(booking.rent / booking.days)} per dag.`;
+      document.querySelector("#rental-price-value").textContent = formatCents(pricing.rentalCents);
+      document.querySelector("#rental-price-average").textContent = `Gemiddeld ${formatCents(pricing.rentalCents / booking.days)} per dag.`;
     }
     document.querySelector("#summary-period").textContent = booking.valid
       ? `${booking.days} ${booking.days === 1 ? "dag" : "dagen"} · ${formatDate.format(booking.start)} t/m ${formatDate.format(booking.end)}`
       : booking.message || "Kies je datum";
-    document.querySelector("#summary-rental").textContent = formatMoney.format(booking.rent);
-    document.querySelector("#summary-tablets").textContent = tablets ? `${tablets} ${tablets === 1 ? "tablet" : "tabletten"} · ${formatMoney.format(tabletsTotal)}` : "Niet geselecteerd";
+    document.querySelector("#summary-rental").textContent = formatCents(pricing.rentalCents);
+    document.querySelector("#summary-tablets").textContent = tablets ? `${tablets} ${tablets === 1 ? "tablet" : "tabletten"} · ${formatCents(pricing.tabletsCents)}` : "Niet geselecteerd";
     document.querySelector("#tablet-price-count").textContent = `${tablets} ${tablets === 1 ? "tablet" : "tabletten"}`;
-    document.querySelector("#tablet-price-total").textContent = formatMoney.format(tabletsTotal);
-    document.querySelector("#tablet-price-average").textContent = tablets ? `Gemiddeld ${formatMoney.format(tabletsTotal / tablets)} per tablet` : "Kies tabletten voor je gemiddelde prijs";
-    document.querySelector("#summary-total").textContent = total !== null ? formatMoney.format(total) : "Kies datum";
+    document.querySelector("#tablet-price-total").textContent = formatCents(pricing.tabletsCents);
+    document.querySelector("#tablet-price-average").textContent = tablets ? `Gemiddeld ${formatCents(pricing.tabletsCents / tablets)} per tablet` : "Kies tabletten voor je gemiddelde prijs";
+    const originalTotal = pricing.rentalCents + pricing.tabletsCents;
+    const summaryTotalOriginal = document.querySelector("#summary-total-original");
+    summaryTotalOriginal.textContent = formatCents(originalTotal);
+    summaryTotalOriginal.hidden = !couponApplied || !booking.valid;
+    document.querySelector("#summary-total").textContent = booking.valid ? formatCents(pricing.totalCents) : "Kies datum";
+    const summarySavings = document.querySelector("#summary-savings");
+    summarySavings.hidden = !couponApplied || !booking.valid;
+    summarySavings.textContent = couponApplied && booking.valid
+      ? `Je bespaart ${formatCents(pricing.discountCents)} (27%).`
+      : "";
+    if (couponApplied) {
+      couponMessage.textContent = "Kortingscode WELKOM27 is toegepast.";
+    }
     const validStart = dateFromInput(startDate.value);
     const validEnd = dateFromInput(endDate.value);
     const startError = startDate.value && !validStart
@@ -349,6 +437,20 @@ if (bookingForm) {
   endDate.addEventListener("input", updateEndDate);
   tabletQuantity.addEventListener("input", updateSummary);
   tabletQuantity.addEventListener("change", updateSummary);
+  document.querySelector("#coupon-apply").addEventListener("click", applyCoupon);
+  couponInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      applyCoupon();
+    }
+  });
+  couponInput.addEventListener("input", () => {
+    if (couponApplied && couponInput.value.trim().toUpperCase() !== "WELKOM27") {
+      couponApplied = false;
+      couponMessage.hidden = true;
+      updateSummary();
+    }
+  });
   const tabletInfoToggle = document.querySelector(".tablet-info-toggle");
   const tabletInfo = document.querySelector("#tablet-info");
   tabletInfoToggle.addEventListener("click", () => {
@@ -383,8 +485,7 @@ if (bookingForm) {
     if (!bookingForm.reportValidity()) return;
 
     const tablets = clampTabletQuantity();
-    const tabletsTotal = tabletPrice(tablets);
-    const total = booking.rent + tabletsTotal;
+    const pricing = calculatePricing(booking, tablets);
     const data = new FormData(bookingForm);
     const message = [
       "Hallo! Ik wil graag een Kärcher Puzzi 8/1 huren.",
@@ -400,14 +501,17 @@ if (bookingForm) {
       `Opmerkingen: ${data.get("notes") || "Geen"}`,
       `Gewenste huurperiode: ${booking.days} ${booking.days === 1 ? "dag" : "dagen"}`,
       `Gewenste datum: ${formatDate.format(booking.start)} t/m ${formatDate.format(booking.end)}`,
-      `Huurprijs: ${formatMoney.format(booking.rent)}`,
+      `Oorspronkelijke huurprijs: ${formatCents(pricing.rentalCents)}`,
+      ...(couponApplied ? [`Kortingscode: WELKOM27`, `Korting: 27% (${formatCents(pricing.discountCents)})`, `Huurprijs na korting: ${formatCents(pricing.discountedRentalCents)}`] : []),
       "Let op: eventuele bezorgkosten worden nog apart afgestemd.",
       "",
       "Aanvullende producten:",
       `Aantal Kärcher RM 760 reinigingstabletten: ${tablets}`,
-      `Prijs reinigingstabletten: ${formatMoney.format(tabletsTotal)}`,
+      `Prijs reinigingstabletten: ${formatCents(pricing.tabletsCents)}`,
+      `Accessoires: ${formatCents(0)}`,
+      "Bezorgkosten: Nog af te stemmen",
       "",
-      `Totale indicatieve prijs: ${formatMoney.format(total)}`,
+      `Totale indicatieve prijs na korting: ${formatCents(pricing.totalCents)}`,
       "Ik heb de algemene voorwaarden gelezen en ga hiermee akkoord.",
       "",
       "Kun je de beschikbaarheid bevestigen? Ik begrijp dat dit een aanvraag is en nog geen definitieve reservering."
