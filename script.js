@@ -508,7 +508,6 @@ if (bookingForm) {
       "Aanvullende producten:",
       `Aantal Kärcher RM 760 reinigingstabletten: ${tablets}`,
       `Prijs reinigingstabletten: ${formatCents(pricing.tabletsCents)}`,
-      `Accessoires: ${formatCents(0)}`,
       "Bezorgkosten: Nog af te stemmen",
       "",
       `Totale indicatieve prijs na korting: ${formatCents(pricing.totalCents)}`,
